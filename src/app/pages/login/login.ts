@@ -126,6 +126,10 @@ export class Login implements OnInit, OnDestroy {
             return;
           }
 
+          if (new URLSearchParams(window.location.search).get('returnTo') === 'eqao') {
+            this.router.navigate(['/global-ielts-eqao']);
+            return;
+          }
           const role = (resp?.role || '').toUpperCase();
           if (role === 'TEACHER' || role === 'ADMIN') {
             this.router.navigate(['/teacher/dashboard']);

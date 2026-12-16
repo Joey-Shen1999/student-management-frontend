@@ -32,6 +32,9 @@ import { uiText } from '../../shared/i18n/ui-translations';
         <section class="dashboard-card">
           <h3>{{ ui.quickActions | appTranslate }}</h3>
           <div class="quick-actions">
+            <button type="button" class="action-btn primary" routerLink="/global-ielts-eqao">
+              {{ ui.mockExamResults | appTranslate }}
+            </button>
             <button *ngIf="isAdmin" type="button" class="action-btn secondary" (click)="goTeachers()">
               {{ ui.teacherManagement | appTranslate }}
             </button>
@@ -73,6 +76,7 @@ export class TeacherDashboardComponent {
     signingOut: uiText('退出中...', 'Signing out...'),
     signOut: uiText('退出登录', 'Sign Out'),
     quickActions: uiText('快捷操作', 'Quick Actions'),
+    mockExamResults: uiText('查看学生答题记录', 'View Student Answers'),
     teacherManagement: uiText('教师管理', 'Teacher Management'),
     taskCenter: uiText('任务系统', 'Task Center'),
     noticeManagement: uiText('通知管理', 'Notice Management'),
