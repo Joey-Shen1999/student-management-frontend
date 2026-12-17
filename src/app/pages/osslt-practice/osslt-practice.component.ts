@@ -11,6 +11,18 @@ import { OSSLT_DEMO } from './osslt-demo';
 })
 export class OssltPracticeComponent {
   readonly teacherPreview = inject(ActivatedRoute).snapshot.data['teacherPreview'] === true;
+  readonly officialPapers = [
+    {
+      name: 'Official Standard Practice Test',
+      format: 'Session A and B · Selection, interactive and written questions',
+      url: 'https://eqao.vretta.com/#/en/student/osslt-assessment/sample/886',
+    },
+    {
+      name: 'Official Alternative Practice Test',
+      format: 'Session A and B · Single-selection and written questions only',
+      url: 'https://d1c1qqn86e6v14.cloudfront.net/#/en/student/osslt-assessment/sample/888',
+    },
+  ];
   readonly pages = OSSLT_DEMO.flatMap(session => session.sections.flatMap(section =>
     section.items.map(item => ({ session: session.label, section, item }))));
   readonly index = signal(0);

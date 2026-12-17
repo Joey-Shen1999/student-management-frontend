@@ -1,14 +1,26 @@
 <main class="osslt" lang="en" translate="no" data-no-auto-translate>
   <header>
-    <div><p class="eyebrow">Workflow demo · Not official questions</p><h1>OSSLT Practice</h1></div>
+    <div>
+      @if (state() !== 'intro') { <p class="eyebrow">Workflow demo · Not official questions</p> }
+      <h1>OSSLT Practice</h1>
+    </div>
     <a [routerLink]="teacherPreview ? '/teacher/mock-exams' : '/student/mock-exams'">{{ state() === 'intro' ? 'Back to Mock Exams' : 'Quit' }}</a>
   </header>
   @switch (state()) {
     @case ('intro') {
       <section class="overview">
-        <h2>{{ teacherPreview ? 'Student View' : 'Your assessments' }}</h2>
-        <h3>OSSLT Practice Demo</h3>
-        <dl><dt>Session A</dt><dd>Reading</dd><dt>Session B</dt><dd>Writing conventions and opinion writing</dd></dl>
+        <h2>Official practice tests</h2>
+        <ul class="paper-list">
+          @for (paper of officialPapers; track paper.url) {
+            <li>
+              <div><h3>{{ paper.name }}</h3><p>{{ paper.format }}</p></div>
+              <a [href]="paper.url" target="_blank" rel="noopener noreferrer"
+                [attr.aria-label]="paper.name + ' on EQAO (opens in a new tab)'">Open on EQAO ↗</a>
+            </li>
+          }
+        </ul>
+        <h2>{{ teacherPreview ? 'Student View' : 'In-site practice demo' }}</h2>
+        <p class="eyebrow">Workflow demo · Not official questions</p>
         <button class="primary" type="button" (click)="state.set('exam')">Start Practice</button>
       </section>
     }
