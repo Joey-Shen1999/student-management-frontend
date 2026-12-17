@@ -122,7 +122,7 @@
                 <button class="option" type="button" [class.good]="question.correct === true && isSelected(question, choice.key)"
                   [class.bad]="question.correct === false && isSelected(question, choice.key)"
                   [class.chosen]="isSelected(question, choice.key)" [attr.aria-pressed]="isSelected(question, choice.key)"
-                  (click)="studentPreview ? save(question, choice.key) : submit(question, choice.key)">{{ choice.value }}</button>
+                  (click)="submit(question, choice.key)">{{ choice.value }}</button>
               }
             }
             @case ('MS') {
@@ -170,8 +170,8 @@
               }
             }
           }
-          @if (!studentPreview && question.format !== 'SC') {
-            <button type="button" (click)="submit(question)">Submit Answer</button>
+          @if (question.format !== 'SC') {
+            <button type="button" [disabled]="!!studentPreview && !question.answer" (click)="submit(question)">{{ studentPreview ? 'Check Answer' : 'Submit Answer' }}</button>
           }
         </fieldset>
         @if (question.locked) {

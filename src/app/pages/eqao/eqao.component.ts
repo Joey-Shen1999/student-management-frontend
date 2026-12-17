@@ -62,6 +62,7 @@ export class EqaoComponent implements OnDestroy {
   overview?: Overview;
   attempt?: Attempt;
   studentPreview?: Attempt;
+  private previewKeys = new Map<string, Answer>();
   dashboard?: Dashboard;
   report?: Report[];
   selectedAttempt?: number;
@@ -94,7 +95,8 @@ export class EqaoComponent implements OnDestroy {
   async openStudentPreview() {
     if (!['TEACHER', 'ADMIN'].includes(this.overview?.role ?? '') || this.attempt) return;
     await this.run(async () => {
-      const bank = await this.get<Question[]>('/bank');
+      const bank = await this.get<(Question & { correctAnswer: Answer })[]>('/bank');
+      this.previewKeys = new Map(bank.map(item => [item.id, item.correctAnswer]));
       this.studentPreview = {
         id: 0, mode: 'PRACTICE', stage: 1, finished: false, sessionBPending: false,
         specialized: false, minutes: 0, stageStartedAt: '', accommodations: '',
@@ -109,6 +111,8 @@ export class EqaoComponent implements OnDestroy {
 
   quitStudentPreview() {
     this.studentPreview = undefined;
+    this.previewKeys.clear();
+    this.error = '';
     this.index = 0;
     this.navigatorOpen = false;
     this.activeTool = null;
@@ -198,7 +202,12 @@ export class EqaoComponent implements OnDestroy {
   }
 
   async submit(question: Question, answer: Answer = question.answer) {
-    if (this.studentPreview || question.locked || !this.attempt) return;
+    if (question.locked) return;
+    if (this.studentPreview) {
+      this.checkPreviewAnswer(question, answer);
+      return;
+    }
+    if (!this.attempt) return;
     await this.run(async () => {
       await this.drafts.get(this.questionPath(question));
       const path = this.questionPath(question);
@@ -216,6 +225,45 @@ export class EqaoComponent implements OnDestroy {
         throw failure;
       }
     });
+  }
+
+  private checkPreviewAnswer(question: Question, answer: Answer) {
+    this.error = '';
+    const key = this.previewKeys.get(question.id);
+    if (key == null || answer == null || answer === '') return;
+    let correct: boolean;
+    if (question.format === 'KE' && typeof answer === 'string' && typeof key === 'string') {
+      const value = this.previewNumber(answer);
+      const expected = this.previewNumber(key);
+      if (!value || !expected) {
+        this.error = 'Enter a valid decimal or fraction.';
+        return;
+      }
+      correct = value[0] * expected[1] === expected[0] * value[1];
+    } else if (Array.isArray(answer) && Array.isArray(key)) {
+      correct = answer.length === key.length && answer.every(choice => key.includes(choice));
+    } else if (typeof answer === 'object' && typeof key === 'object' && !Array.isArray(answer) && !Array.isArray(key)) {
+      if (Object.keys(question.slots).some(slot => !answer[slot])) {
+        this.error = 'Complete every answer field.';
+        return;
+      }
+      correct = Object.entries(key).every(([slot, value]) => answer[slot] === value);
+    } else {
+      correct = answer === key;
+    }
+    question.answer = answer;
+    question.correct = correct;
+    question.locked = true;
+  }
+
+  private previewNumber(input: string): [bigint, bigint] | null {
+    const text = input.replaceAll('\u2212', '-').trim();
+    if (text.length > 80 || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\s*\/\s*[+-]?\d+)?$/.test(text)) return null;
+    const [decimal, divisor = '1'] = text.split('/');
+    const sign = decimal.startsWith('-') ? -1n : 1n;
+    const [whole, fraction = ''] = decimal.replace(/^[+-]/, '').split('.');
+    const denominator = BigInt(divisor.trim()) * 10n ** BigInt(fraction.length);
+    return denominator === 0n ? null : [sign * BigInt(whole + fraction), denominator];
   }
 
   toggle(question: Question, choice: string, checked: boolean) {
