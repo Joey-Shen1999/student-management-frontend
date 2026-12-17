@@ -9,7 +9,7 @@ import { EQAO_GRADE_9_MOCK } from './eqao-exam-name';
 
 type Answer = string | string[] | Record<string, string> | null;
 type Options = Record<string, string>;
-interface Assignment { id: number; title: string; mode: string; minutes: number }
+interface Assignment { id: number; title: string; mode: string; minutes: number; public_exam_code?: string }
 interface Student { id: number; first_name: string; last_name: string }
 interface Score { correct: number; possible: number; answered: number; percent: number; accuracy: number }
 interface AttemptRow {

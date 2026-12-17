@@ -203,7 +203,7 @@
       <section class="panel">
         <h2>Your assessments</h2>
         @for (assignment of data.assignments; track assignment.id) {
-          <div class="row"><div><strong>{{ assignment.title }}</strong><p>{{ assignment.mode === 'PRACTICE' ? 'Practice Mode' : 'Official Simulation Mode' }}</p></div>
+          <div class="row"><div><strong>{{ assignment.title }}</strong><p>{{ assignment.mode === 'PRACTICE' ? 'Practice Mode' : 'Official Simulation Mode' }}{{ assignment.public_exam_code ? ' · Available to all students' : '' }}</p></div>
             <button type="button" [disabled]="busy" (click)="start(assignment.id)">Start or resume</button></div>
         } @empty { <p>Your teacher has not assigned an assessment yet.</p> }
       </section>
