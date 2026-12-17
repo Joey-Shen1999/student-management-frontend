@@ -62,6 +62,8 @@ export class EqaoComponent implements OnDestroy {
   overview?: Overview;
   attempt?: Attempt;
   studentPreview?: Attempt;
+  previewSelection = false;
+  previewAssignment?: Assignment;
   private previewKeys = new Map<string, Answer>();
   dashboard?: Dashboard;
   report?: Report[];
@@ -92,13 +94,21 @@ export class EqaoComponent implements OnDestroy {
   get exam(): Attempt | undefined { return this.studentPreview ?? this.attempt; }
   get current(): Question | undefined { return this.exam?.items[this.index]; }
 
-  async openStudentPreview() {
+  openStudentPreview() {
     if (!['TEACHER', 'ADMIN'].includes(this.overview?.role ?? '') || this.attempt) return;
+    this.error = '';
+    this.previewSelection = true;
+  }
+
+  async previewAssessment(id: number) {
+    const assignment = this.overview?.assignments.find(item => item.id === id);
+    if (!this.previewSelection || !assignment || !['TEACHER', 'ADMIN'].includes(this.overview?.role ?? '')) return;
     await this.run(async () => {
       const bank = await this.get<(Question & { correctAnswer: Answer })[]>('/bank');
+      this.previewAssignment = assignment;
       this.previewKeys = new Map(bank.map(item => [item.id, item.correctAnswer]));
       this.studentPreview = {
-        id: 0, mode: 'PRACTICE', stage: 1, finished: false, sessionBPending: false,
+        id: 0, mode: assignment.mode, stage: 1, finished: false, sessionBPending: false,
         specialized: false, minutes: 0, stageStartedAt: '', accommodations: '',
         items: bank.map(({ id, format, stem, choices, tiles, slots }) => ({
           id, format, stem, choices, tiles, slots, stage: 1,
@@ -110,6 +120,8 @@ export class EqaoComponent implements OnDestroy {
   }
 
   quitStudentPreview() {
+    this.previewSelection = false;
+    this.previewAssignment = undefined;
     this.studentPreview = undefined;
     this.previewKeys.clear();
     this.error = '';

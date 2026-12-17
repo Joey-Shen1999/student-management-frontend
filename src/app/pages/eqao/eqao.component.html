@@ -1,9 +1,11 @@
 <main lang="en" translate="no" data-no-auto-translate [class.student-exam]="exam" [class.high-contrast]="exam && highContrast">
-  @if (!exam && (!overview || overview.role === 'STUDENT')) {
+  @if (!exam && (previewSelection || !overview || overview.role === 'STUDENT')) {
     <header class="masthead">
       <div><p class="brand">Global IELTS EQAO</p><h1>{{ examName.title }}</h1>
         <p>Ontario {{ examName.courseCode }} · Independent practice assessment</p></div>
-      @if (overview?.role === 'STUDENT') {
+      @if (previewSelection) {
+        <button type="button" class="secondary" (click)="quitStudentPreview()" [disabled]="busy">Quit</button>
+      } @else if (overview?.role === 'STUDENT') {
         <a routerLink="/student/mock-exams">Back to Mock Exams</a>
       }
     </header>
@@ -15,7 +17,7 @@
     <header class="exam-header">
       <div class="exam-identity">
         <span class="exam-brand">Global IELTS EQAO</span>
-        <h1>{{ examName.title }}</h1>
+        <h1>{{ previewAssignment?.title || examName.title }}</h1>
       </div>
       <div class="exam-session">
         <strong>{{ studentPreview ? 'Student View' : exam.specialized ? 'Targeted practice' : 'Session ' + (exam.stage < 3 ? 'A' : 'B') + ' · Stage ' + ((exam.stage - 1) % 2 + 1) + ' of 2' }}</strong>
@@ -199,15 +201,15 @@
     </footer>
     }
   } @else if (overview; as data) {
-    @if (data.role === 'STUDENT') {
+    @if (data.role === 'STUDENT' || previewSelection) {
       <section class="panel">
         <h2>Your assessments</h2>
         @for (assignment of data.assignments; track assignment.id) {
           <div class="row"><div><strong>{{ assignment.title }}</strong><p>{{ assignment.mode === 'PRACTICE' ? 'Practice Mode' : 'Official Simulation Mode' }}{{ assignment.public_exam_code ? ' · Available to all students' : '' }}</p></div>
-            <button type="button" [disabled]="busy" (click)="start(assignment.id)">Start or resume</button></div>
+            <button type="button" [disabled]="busy" (click)="previewSelection ? previewAssessment(assignment.id) : start(assignment.id)">{{ previewSelection ? 'Open Exam' : 'Start or resume' }}</button></div>
         } @empty { <p>Your teacher has not assigned an assessment yet.</p> }
       </section>
-      @if (data.attempts?.length) {
+      @if (!previewSelection && data.attempts?.length) {
         <section class="panel"><h2>Your attempts</h2>
           @for (entry of data.attempts; track entry.id) {
             <div class="row"><span>#{{ entry.id }} · {{ entry.source_attempt_id ? 'Targeted practice' : 'Mock exam' }} · {{ entry.finished_at ? 'Complete' : 'In progress' }}</span>
