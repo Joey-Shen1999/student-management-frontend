@@ -8,11 +8,4 @@
     </div>
     <a routerLink="/global-ielts-eqao" class="open">{{ open | appTranslate }} →</a>
   </article>
-  <article class="exam-listing osslt-listing">
-    <div>
-      <h2>OSSLT</h2>
-      <p>{{ ossltDemo | appTranslate }}</p>
-    </div>
-    <a [routerLink]="teacher ? '/teacher/mock-exams/osslt' : '/student/mock-exams/osslt'" class="open">{{ open | appTranslate }} →</a>
-  </article>
 </main>

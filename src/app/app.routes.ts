@@ -58,14 +58,8 @@ export const routes: Routes = [
   { path: 'dashboard', component: DashboardComponent },
   {
     path: 'student/mock-exams/osslt',
-    canActivate: [() => {
-      const auth = inject(AuthService);
-      const session = auth.getSession();
-      if (session?.role?.toUpperCase() === 'STUDENT' && auth.getAuthorizationHeaderValue()) return true;
-      return inject(Router).createUrlTree([session && auth.getAuthorizationHeaderValue() ? '/teacher/dashboard' : '/login']);
-    }],
-    loadComponent: () =>
-      import('./pages/osslt-practice/osslt-practice.component').then(module => module.OssltPracticeComponent),
+    redirectTo: 'student/mock-exams',
+    pathMatch: 'full',
   },
   {
     path: 'student/mock-exams',
@@ -271,9 +265,8 @@ export const routes: Routes = [
       },
       {
         path: 'mock-exams/osslt',
-        data: { teacherPreview: true },
-        loadComponent: () =>
-          import('./pages/osslt-practice/osslt-practice.component').then(module => module.OssltPracticeComponent),
+        redirectTo: 'mock-exams',
+        pathMatch: 'full',
       },
       {
         path: 'osslt',

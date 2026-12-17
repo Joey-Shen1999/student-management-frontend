@@ -18,5 +18,4 @@ export class MockExamsComponent {
   readonly courseCode = EQAO_GRADE_9_MOCK.courseCode;
   readonly english = uiText('考试语言为英语', 'Exam language: English');
   readonly open = uiText('进入分类', 'Open Category');
-  readonly ossltDemo = uiText('官方标准版、替代版与站内示例', 'Official standard and alternative tests · In-site demo');
 }
