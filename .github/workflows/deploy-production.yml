@@ -108,7 +108,7 @@ jobs:
             "${DIST_DIR}/" \
             "${PROD_USER}@${PROD_HOST}:${remote_tmp}/"
           ssh -i "${SSH_KEY_PATH}" -p "${PROD_PORT}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "${PROD_USER}@${PROD_HOST}" \
-            "if [ -f '${PROD_FRONTEND_PATH}/index.html' ]; then sudo rsync -a --delete '${PROD_FRONTEND_PATH}/' '/var/www/student-management-frontend-backups/${GITHUB_SHA}/'; fi && sudo rsync -a --delete '${remote_tmp}/' '${PROD_FRONTEND_PATH}/' && sudo chown -R ubuntu:www-data '${PROD_FRONTEND_PATH}' && sudo chmod -R g+rwX '${PROD_FRONTEND_PATH}' && rm -rf '${remote_tmp}'"
+            "if [ -f '${PROD_FRONTEND_PATH}/index.html' ]; then sudo rsync -a --delete '${PROD_FRONTEND_PATH}/' '/var/www/student-management-frontend-backups/${GITHUB_SHA}/'; fi && sudo rsync -a --delete --filter='P /*.js' --filter='P /*.css' --exclude='/index.html' '${remote_tmp}/' '${PROD_FRONTEND_PATH}/' && sudo rsync -a --checksum '${remote_tmp}/index.html' '${PROD_FRONTEND_PATH}/index.html' && sudo chown -R ubuntu:www-data '${PROD_FRONTEND_PATH}' && sudo chmod -R g+rwX '${PROD_FRONTEND_PATH}' && rm -rf '${remote_tmp}'"
 
       - name: Reload Nginx and verify frontend
         shell: bash
@@ -121,7 +121,11 @@ jobs:
           set -euo pipefail
           ssh -i "${SSH_KEY_PATH}" -p "${PROD_PORT}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "${PROD_USER}@${PROD_HOST}" \
             "sudo nginx -t && sudo systemctl reload nginx"
-          curl -fsS --retry 10 --retry-all-errors --retry-delay 3 "${PROD_FRONTEND_URL}" >/dev/null
+          index="$(curl -fsS --retry 10 --retry-all-errors --retry-delay 3 "$PROD_FRONTEND_URL")"
+          entry="$(grep -oE 'src="main-[A-Z0-9]+\.js"' <<< "$index" | cut -d '"' -f 2)"
+          test -n "$entry"
+          content_type="$(curl -fsS -o /dev/null -w '%{content_type}' "${PROD_FRONTEND_URL%/}/$entry")"
+          [[ "$content_type" =~ javascript ]]
 
       - name: Cleanup SSH key
         if: always()
