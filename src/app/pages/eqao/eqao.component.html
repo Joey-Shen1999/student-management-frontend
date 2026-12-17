@@ -1,0 +1,376 @@
+<main lang="en" translate="no" data-no-auto-translate [class.student-exam]="attempt" [class.high-contrast]="attempt && highContrast">
+  @if (!attempt && (!overview || overview.role === 'STUDENT')) {
+    <header class="masthead">
+      <div><p class="brand">Global IELTS EQAO</p><h1>{{ examName.title }}</h1>
+        <p>Ontario {{ examName.courseCode }} · Independent practice assessment</p></div>
+      @if (overview?.role === 'STUDENT') {
+        <a routerLink="/student/mock-exams">Back to Mock Exams</a>
+      }
+    </header>
+  }
+
+  @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+
+  @if (attempt; as exam) {
+    <header class="exam-header">
+      <div class="exam-identity">
+        <span class="exam-brand">Global IELTS EQAO</span>
+        <h1>{{ examName.title }}</h1>
+      </div>
+      <div class="exam-session">
+        <strong>{{ exam.specialized ? 'Targeted practice' : 'Session ' + (exam.stage < 3 ? 'A' : 'B') + ' · Stage ' + ((exam.stage - 1) % 2 + 1) + ' of 2' }}</strong>
+        <span>{{ exam.mode === 'PRACTICE' ? 'Practice Mode' : 'Official Simulation Mode' }}</span>
+        @if (!exam.finished && !exam.sessionBPending) { <span class="exam-time">{{ minutesLeft }} min recommended</span> }
+      </div>
+      <button type="button" class="exam-control exit-exam" (click)="back()" [disabled]="busy">Exit to assessments</button>
+    </header>
+
+    @if (exam.finished && exam.score; as score) {
+      <section class="exam-question exam-transition">
+        <h2 id="exam-transition-heading" tabindex="-1">Assessment complete</h2>
+        <p role="status">Score: {{ score.correct }} / {{ score.possible }} ({{ score.percent }}%)</p>
+      </section>
+    } @else if (exam.sessionBPending) {
+      <section class="exam-question exam-transition">
+        <h2 id="exam-transition-heading" tabindex="-1">Session A submitted</h2>
+        <p>Session A is closed. You can start Session B now or return to your assessments and resume later.</p>
+        <p>Session B has two stages and 27 questions. The recommended time starts when you begin the session.</p>
+        <button type="button" class="exam-next" [disabled]="busy" (click)="startSessionB()">Start Session B</button>
+      </section>
+    } @else {
+    @if (exam.accommodations) { <p class="exam-accommodations">{{ exam.accommodations }}</p> }
+
+    <div class="exam-workspace">
+      <aside class="exam-tool-dock" aria-label="Tools">
+        <div class="exam-toolbar" role="group" aria-label="Assessment tools">
+          <div class="exam-tools">
+            <h2 class="tool-heading">Tools</h2>
+            <button type="button" class="exam-control question-toggle" [attr.aria-expanded]="navigatorOpen"
+          aria-controls="exam-questions" (click)="navigatorOpen = !navigatorOpen">Questions</button>
+            <button type="button" class="exam-control" [attr.aria-expanded]="activeTool === 'calculator'"
+          aria-controls="exam-calculator" (click)="toggleTool('calculator')">Calculator</button>
+            <button type="button" class="exam-control" [attr.aria-expanded]="activeTool === 'documents'"
+          aria-controls="exam-documents" (click)="toggleTool('documents')">Documents</button>
+            <button type="button" class="exam-control" [attr.aria-expanded]="activeTool === 'display'"
+          aria-controls="exam-display" (click)="toggleTool('display')">Display</button>
+          </div>
+        </div>
+
+        <div class="exam-tool-tray" [hidden]="!activeTool">
+          <section id="exam-calculator" class="exam-tool-panel" [hidden]="activeTool !== 'calculator'" aria-label="Calculator">
+            <div class="calculator-fields">
+              <label>First number <input type="number" step="any" #left (input)="0"></label>
+              <label>Operation <select #operator (change)="0"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label>
+              <label>Second number <input type="number" step="any" #right (input)="0"></label>
+              <output aria-live="polite" aria-label="Result">{{ calculate(left.value, operator.value, right.value) }}</output>
+            </div>
+          </section>
+          <section id="exam-documents" class="exam-tool-panel" [hidden]="activeTool !== 'documents'" aria-label="Documents">
+            <a href="https://www.eqao.com/g9-formula-sheet/" target="_blank" rel="noopener">EQAO Grade 9 formula sheet (opens in a new tab)</a>
+          </section>
+          <section id="exam-display" class="exam-tool-panel" [hidden]="activeTool !== 'display'" aria-label="Display settings">
+            <div class="display-options">
+              <label for="exam-zoom">Question text size</label>
+              <select id="exam-zoom" [(ngModel)]="questionScale">
+                <option [ngValue]="100">100%</option><option [ngValue]="125">125%</option><option [ngValue]="150">150%</option>
+              </select>
+              <label><input type="checkbox" [(ngModel)]="highContrast"> High contrast</label>
+            </div>
+          </section>
+        </div>
+      </aside>
+      <aside id="exam-questions" class="exam-sidebar" [class.navigator-open]="navigatorOpen">
+        <h2>Question navigator</h2>
+        <nav class="question-links" aria-label="Questions">
+          @for (item of exam.items; track item.id; let i = $index) {
+            @if (item.stage === (current?.stage ?? exam.stage)) {
+              <button type="button" class="exam-control question-number" [attr.aria-current]="i === index ? 'step' : null"
+                [attr.aria-label]="'Question ' + questionNumber(i) + (item.locked ? ', locked' : '') + (item.flagged ? ', flagged' : '')"
+                [class.is-submitted]="item.submitted" [class.is-unanswered]="item.locked && !item.submitted"
+                (click)="navigate(i)">
+                <span class="question-word" aria-hidden="true">Question </span>{{ questionNumber(i) }}
+                @if (item.flagged) { <span class="question-flag" aria-hidden="true">⚑</span> }
+                @else if (item.submitted) { <span class="question-dot" aria-hidden="true"></span> }
+                @else if (item.locked) { <span class="question-dash" aria-hidden="true">−</span> }
+              </button>
+            }
+          }
+        </nav>
+        <p class="nav-legend"><span>● Submitted</span><span>⚑ Flagged</span><span>− Closed unanswered</span></p>
+      </aside>
+
+      @if (current; as question) {
+      <section class="exam-question" [style.font-size.%]="questionScale">
+        <div class="question-heading">
+          <h2 id="eqao-stem" tabindex="-1">Question {{ questionNumber(index) }} <span>of {{ exam.specialized ? exam.items.length : 54 }}</span></h2>
+          @if (viewingClosedStage) {
+            <span class="exam-flag">Previous stage · Read only</span>
+          } @else {
+            <label class="exam-flag"><input type="checkbox" [checked]="question.flagged" [disabled]="busy"
+              (change)="updateFlag(question, $any($event.target).checked)"> Flag for review</label>
+          }
+        </div>
+        <progress class="exam-position" [value]="questionNumber(index)" [max]="exam.specialized ? exam.items.length : 54"
+          aria-label="Position in assessment"></progress>
+        <p class="stem">{{ question.stem }}</p>
+        <ng-container *ngTemplateOutlet="diagram; context: { $implicit: question.id }" />
+        <fieldset [disabled]="question.locked || busy">
+          <legend>{{ question.format === 'SC' ? 'Select one answer' : question.format === 'MS' ? 'Select all answers that apply' : 'Enter your answer' }}</legend>
+          @switch (question.format) {
+            @case ('SC') {
+              @for (choice of question.choices | keyvalue; track choice.key) {
+                <button class="option" type="button" [class.good]="question.correct === true && isSelected(question, choice.key)"
+                  [class.bad]="question.correct === false && isSelected(question, choice.key)"
+                  [class.chosen]="isSelected(question, choice.key)" [attr.aria-pressed]="isSelected(question, choice.key)"
+                  (click)="submit(question, choice.key)">{{ choice.value }}</button>
+              }
+            }
+            @case ('MS') {
+              @for (choice of question.choices | keyvalue; track choice.key) {
+                <label class="option" [class.good]="question.correct === true && isSelected(question, choice.key)"
+                  [class.bad]="question.correct === false && isSelected(question, choice.key)">
+                  <input type="checkbox" [checked]="isSelected(question, choice.key)"
+                    (change)="toggle(question, choice.key, $any($event.target).checked)"> {{ choice.value }}
+                </label>
+              }
+            }
+            @case ('KE') {
+              <label>Number <input autocomplete="off" [value]="question.answer ?? ''"
+                (input)="save(question, $any($event.target).value)"></label>
+              <p class="muted">Enter a decimal or fraction.</p>
+            }
+            @default {
+              @if (question.format === 'DR') {
+                <p>Use the menus to match each item. Where tiles are shown, you can also drag a tile to its expression.</p>
+                @if (question.id === 'A16') {
+                  <div class="tiles">
+                    @for (tile of question.tiles; track tile) {
+                      <span [draggable]="!question.locked" (dragstart)="drag($event, tile)">{{ tile }}</span>
+                    }
+                  </div>
+                } @else {
+                  <div class="tiles">
+                    @for (tile of question.tiles; track tile) { <span [draggable]="!question.locked" (dragstart)="drag($event, tile)">{{ tile }}</span> }
+                    @for (group of ['rational', 'irrational']; track group) {
+                      <span (dragover)="$event.preventDefault()" (drop)="dropGroup($event, question, group)">Drop here · {{ group }}</span>
+                    }
+                  </div>
+                }
+              }
+              @for (slot of question.slots | keyvalue: null; track slot.key) {
+                <label class="slot" (dragover)="$event.preventDefault()" (drop)="drop($event, question, slot.key, slot.value)">
+                  {{ slot.key }}
+                  <select [value]="slotValue(question, slot.key)" (change)="changeSlot(question, slot.key, $any($event.target).value)">
+                    <option value="">Choose</option>
+                    @for (choice of slot.value | keyvalue; track choice.key) {
+                      <option [value]="choice.key" [selected]="slotValue(question, slot.key) === choice.key">{{ choice.value }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            }
+          }
+          @if (question.format !== 'SC') {
+            <button type="button" (click)="submit(question)">Submit Answer</button>
+          }
+        </fieldset>
+        @if (question.locked) {
+          <p role="status" class="feedback" [class.good]="question.correct === true" [class.bad]="question.correct === false">
+            @if (question.correct === true) { Correct }
+            @else if (question.correct === false) { Incorrect }
+            @else if (question.submitted && !exam.finished && exam.mode !== 'PRACTICE') { Answer locked · results available at the end }
+            @else { Unanswered · locked }
+          </p>
+        }
+      </section>
+      }
+    </div>
+
+    <footer class="exam-footer">
+      <div class="exam-pagination" aria-label="Question navigation">
+        <button type="button" class="exam-control" [disabled]="index === 0 || busy" (click)="navigate(index - 1)">← Previous</button>
+        <button type="button" class="exam-next" [disabled]="busy" (click)="nextQuestion()">
+          {{ atExamEnd ? 'Finish Exam' : 'Next →' }}
+        </button>
+      </div>
+      @if (atStageEnd && stageUnanswered) {
+        <p class="exam-boundary-note">{{ stageUnanswered }} unanswered in this stage. Use Previous or the question list to return before continuing.</p>
+      }
+    </footer>
+    }
+  } @else if (overview; as data) {
+    @if (data.role === 'STUDENT') {
+      <section class="panel">
+        <h2>Your assessments</h2>
+        @for (assignment of data.assignments; track assignment.id) {
+          <div class="row"><div><strong>{{ assignment.title }}</strong><p>{{ assignment.mode === 'PRACTICE' ? 'Practice Mode' : 'Official Simulation Mode' }}</p></div>
+            <button type="button" [disabled]="busy" (click)="start(assignment.id)">Start or resume</button></div>
+        } @empty { <p>Your teacher has not assigned an assessment yet.</p> }
+      </section>
+      @if (data.attempts?.length) {
+        <section class="panel"><h2>Your attempts</h2>
+          @for (entry of data.attempts; track entry.id) {
+            <div class="row"><span>#{{ entry.id }} · {{ entry.source_attempt_id ? 'Targeted practice' : 'Mock exam' }} · {{ entry.finished_at ? 'Complete' : 'In progress' }}</span>
+              <button type="button" class="secondary" [disabled]="busy" (click)="open(entry.id)">Open attempt</button></div>
+          }
+        </section>
+      }
+    } @else {
+      <header class="teacher-heading">
+        <div>
+          <p>Global IELTS EQAO</p>
+          <h1>Student answers</h1>
+        </div>
+        <a routerLink="/teacher/dashboard">Teacher Dashboard</a>
+      </header>
+
+      <div class="teacher-workspace">
+        <section class="teacher-pane teacher-selector" aria-labelledby="eqao-selector">
+          <h2 id="eqao-selector">Find a student attempt</h2>
+          @if (data.assignments.length) {
+            <label for="eqao-assignment">Assessment</label>
+            <select id="eqao-assignment" [ngModel]="dashboard?.assignment?.id ?? null" [disabled]="busy"
+              (ngModelChange)="$event !== null && openDashboard($event)">
+              <option [ngValue]="null" disabled>Select an assessment</option>
+              @for (assignment of data.assignments; track assignment.id) {
+                <option [ngValue]="assignment.id">{{ assignment.title }}</option>
+              }
+            </select>
+          } @else {
+            <p class="teacher-muted">There are no assessments to view.</p>
+          }
+
+          @if (dashboard; as dash) {
+            <label for="eqao-student">Student</label>
+            <select id="eqao-student" [ngModel]="rosterFilter" [disabled]="busy" (ngModelChange)="chooseReportStudent($event)">
+              <option [ngValue]="0">All students</option>
+              @for (student of dash.students; track student.id) {
+                <option [ngValue]="student.id">{{ student.first_name }} {{ student.last_name }}</option>
+              }
+            </select>
+
+            <h3>Attempts</h3>
+            <div class="teacher-attempts">
+              @for (entry of studentAttempts; track entry.id) {
+                <button type="button" class="teacher-attempt" [attr.aria-pressed]="selectedAttempt === entry.id"
+                  [disabled]="busy" (click)="openReport(entry.id)">
+                  <strong>{{ studentName(entry.student_id) }} · #{{ entry.id }}</strong>
+                  <span>{{ entry.source_attempt_id ? 'Targeted practice' : 'Mock exam' }} · {{ entry.finished_at ? 'Complete' : 'In progress' }}</span>
+                </button>
+              } @empty {
+                <p class="teacher-muted">No attempts yet.</p>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="teacher-pane teacher-responses" aria-labelledby="eqao-answers">
+          <div class="teacher-report-header">
+            <div>
+              <h2 id="eqao-answers" tabindex="-1">{{ reportStudent || 'Submitted answers' }}</h2>
+              @if (selectedAttempt) {
+                <p class="teacher-muted">Attempt #{{ selectedAttempt }} · {{ submittedAnswers.length }} submitted</p>
+              }
+            </div>
+            @if (selectedAttempt; as id) {
+              <button type="button" class="secondary" [disabled]="busy" (click)="openReport(id, false)">Refresh answers</button>
+            }
+          </div>
+          @if (!selectedAttempt) {
+            <p class="teacher-empty">Select an attempt to see the student’s submitted answers.</p>
+          } @else if (!submittedAnswers.length) {
+            <p class="teacher-empty">This student hasn’t submitted any answers for this attempt yet.</p>
+          } @else {
+            <ol class="teacher-answer-list">
+              @for (row of submittedAnswers; track row.question_id) {
+                <li class="teacher-answer">
+                  <h3>{{ row.question_id }}</h3>
+                  <p class="teacher-stem">{{ row.question.stem }}</p>
+                  <div class="teacher-answer-value">
+                    <span>Student answer</span>
+                    <strong>{{ display(row.question, row.original_answer) }}</strong>
+                  </div>
+                  <p class="teacher-muted teacher-date">{{ row.submitted_at | date:'medium' }}</p>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      </div>
+    }
+  } @else if (!error) { <p role="status">Loading assessment…</p> }
+</main>
+
+<ng-template #diagram let-id>
+  @switch(id) {
+    @case ('A03') {
+      <svg class="diagram" viewBox="0 0 350 115" role="img" aria-label="Box plot on a 0 to 30 axis. Minimum 4, first quartile 9, median 15, third quartile 21, maximum 28.">
+        <path d="M20 85H320 M60 33V53 M60 43H110 M230 43H300 M300 33V53" />
+        <rect x="110" y="25" width="120" height="36" fill="#dbeafe"/><path d="M170 25V61" />
+        @for (tick of [0,5,10,15,20,25,30]; track tick) {
+          <path [attr.d]="'M' + (20+tick*10) + ' 85v5'" />
+          <text [attr.x]="20+tick*10" y="106" text-anchor="middle">{{tick}}</text>
+        }
+        <text x="60" y="22" text-anchor="middle">4</text><text x="110" y="19" text-anchor="middle">9</text>
+        <text x="170" y="19" text-anchor="middle">15</text><text x="230" y="19" text-anchor="middle">21</text><text x="300" y="22" text-anchor="middle">28</text>
+      </svg>
+    }
+    @case ('A11') {
+      <svg class="diagram" viewBox="0 0 350 235" role="img" aria-label="Scatter plot with practice hours on the horizontal axis and score on the vertical axis.">
+        <path d="M45 12V190H312" />
+        @for (hour of [1,2,3,4,5,6]; track hour) {
+          <text [attr.x]="45+hour*40" y="208" text-anchor="middle">{{hour}}</text>
+        }
+        @for (mark of [0,5,10,15,20,25,30]; track mark) {
+          <text x="38" [attr.y]="194-mark*5.5" text-anchor="end">{{mark}}</text>
+        }
+        @for (point of [[1,12],[2,15],[3,17],[4,21],[5,24],[6,26]]; track point[0]) {
+          <circle [attr.cx]="45+point[0]*40" [attr.cy]="190-point[1]*5.5" r="4" fill="#163e75" />
+        }
+        <text x="174" y="226" text-anchor="middle">Practice hours</text><text x="8" y="18">Score</text>
+      </svg>
+    }
+    @case ('A25') {
+      <svg class="diagram" viewBox="0 0 320 225" role="img" aria-label="Circle centred at O, with A and B on the lower right and left, respectively, and C on the upper arc. AOB measures 136 degrees. Diagram is not to scale.">
+        <circle cx="160" cy="110" r="80" fill="white"/><path d="M160 110L234 140L160 30L86 140Z M128 123A35 35 0 0 0 192 123" />
+        <text x="239" y="152">A</text><text x="71" y="152">B</text><text x="157" y="23">C</text>
+        <text x="156" y="104">O</text><text x="160" y="161" text-anchor="middle">136°</text>
+        <text x="160" y="215" text-anchor="middle">Not to scale</text>
+      </svg>
+    }
+    @case ('B12') {
+      <svg class="diagram" viewBox="0 0 310 160" role="img" aria-label="Two horizontal parallel lines cut by a rising transversal. The upper acute angle to the right is 57 degrees and the adjacent obtuse angle to the left is marked with a question mark.">
+        <path d="M25 54H283 M25 124H283 M66 157L167 2 M158 54A25 25 0 0 0 147 33 M114 54A20 20 0 0 1 145 37" />
+        <path d="M245 49l7 5-7 5 M245 119l7 5-7 5" />
+        <text x="165" y="44">57°</text><text x="109" y="31">?</text>
+      </svg>
+    }
+    @case ('B19') {
+      <svg class="diagram" viewBox="0 0 365 120" role="img" aria-label="Box plot with minimum 6, first quartile 12, median 20, third quartile 25 and maximum 34.">
+        <path d="M20 85H340 M68 33V53 M68 43H116 M220 43H292 M292 33V53" />
+        <rect x="116" y="25" width="104" height="36" fill="#dbeafe"/><path d="M180 25V61" />
+        @for (tick of [0,5,10,15,20,25,30,35,40]; track tick) {
+          <path [attr.d]="'M' + (20+tick*8) + ' 85v5'" />
+          <text [attr.x]="20+tick*8" y="107" text-anchor="middle">{{tick}}</text>
+        }
+        <text x="68" y="20" text-anchor="middle">6</text><text x="116" y="19" text-anchor="middle">12</text>
+        <text x="180" y="19" text-anchor="middle">20</text><text x="220" y="19" text-anchor="middle">25</text><text x="292" y="20" text-anchor="middle">34</text>
+      </svg>
+    }
+    @case ('B24') {
+      <svg class="diagram" viewBox="0 0 350 300" role="img" aria-label="Coordinate grid with x from 0 to 6 and y from 0 to 13. One line represents y equals 2x plus 1 and the other y equals negative x plus 10.">
+        @for (x of [0,1,2,3,4,5,6]; track x) {
+          <path class="grid" [attr.d]="'M'+(40+x*43)+' 26v234'" />
+          <text [attr.x]="40+x*43" y="281" text-anchor="middle">{{x}}</text>
+        }
+        @for (y of [0,1,2,3,4,5,6,7,8,9,10,11,12,13]; track y) {
+          <path class="grid" [attr.d]="'M40 '+(260-y*18)+'h258'" />
+          <text x="31" [attr.y]="264-y*18" text-anchor="end">{{y}}</text>
+        }
+        <path d="M40 26V260H298" /><path class="rise" d="M40 242L298 26" /><path class="fall" d="M40 80L298 188" />
+        <text x="40" y="15">y</text><text x="310" y="281">x</text>
+        <text x="145" y="295" text-anchor="middle">Solid: y=2x+1</text><text x="258" y="295" text-anchor="middle">Dashed: y=−x+10</text>
+      </svg>
+    }
+  }
+</ng-template>

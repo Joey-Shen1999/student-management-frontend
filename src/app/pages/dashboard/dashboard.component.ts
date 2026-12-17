@@ -1,9 +1,11 @@
-﻿import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { finalize, timeout } from 'rxjs/operators';
 
 import { AuthService, type LoginResponse } from '../../services/auth.service';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { uiText } from '../../shared/i18n/ui-translations';
 import { StudentProfileService } from '../../services/student-profile.service';
 import {
   type InfoAttachmentVm,
@@ -31,7 +33,7 @@ type StudentPortalCredentialField = 'schoolAccount' | 'schoolEmail' | 'schoolPas
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, TranslatePipe],
   template: `
     <div class="dashboard-page">
       <div class="dashboard-shell">
@@ -50,6 +52,15 @@ type StudentPortalCredentialField = 'schoolAccount' | 'schoolEmail' | 'schoolPas
             {{ signingOut ? '退出中...' : '退出登录' }}
           </button>
         </div>
+
+        @if (session?.role?.toUpperCase() === 'STUDENT') {
+          <section class="dashboard-card">
+            <div class="section-head">
+              <h3>{{ mockExamTitle | appTranslate }}</h3>
+              <a routerLink="/student/mock-exams" class="action-btn primary">{{ mockExamLink | appTranslate }} →</a>
+            </div>
+          </section>
+        }
 
         <section class="dashboard-card application-progress-card" *ngIf="applicationStageEnabled">
           <div class="section-head">
@@ -330,6 +341,8 @@ type StudentPortalCredentialField = 'schoolAccount' | 'schoolEmail' | 'schoolPas
 })
 export class DashboardComponent implements OnInit {
   session: LoginResponse | null;
+  readonly mockExamTitle = uiText('模拟考试', 'Mock Exams');
+  readonly mockExamLink = uiText('进入模拟考试', 'Open Mock Exams');
 
   infoLoading = false;
   infoError = '';

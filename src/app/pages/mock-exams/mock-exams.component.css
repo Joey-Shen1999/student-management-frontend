@@ -1,0 +1,22 @@
+.catalog {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 38px);
+  color: #192b2a;
+}
+
+.exam-listing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 20px;
+  border: 1px solid #a9bcb8;
+  border-radius: 8px;
+  background: white;
+}
+
+h2 { margin: 0; font-size: 1.2rem; }
+p { margin: 4px 0 0; }
+.open { padding: 8px 14px; border-radius: 5px; background: #175852; color: white; }

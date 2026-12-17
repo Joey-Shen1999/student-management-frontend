@@ -1,0 +1,73 @@
+.teacher-heading,
+.teacher-report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.teacher-heading { margin: 8px 0 24px; align-items: center; }
+.teacher-heading h1 { margin: 4px 0 0; font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.12; }
+.teacher-heading p { margin: 0; color: #175852; font-size: .84rem; font-weight: 750; }
+.teacher-heading a { color: #175852; font-weight: 650; }
+
+.teacher-workspace {
+  display: grid;
+  grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.teacher-pane {
+  min-width: 0;
+  border: 1px solid #c5d5d1;
+  border-radius: 10px;
+  padding: clamp(16px, 3vw, 24px);
+  color: #162b2a;
+  background: #fff;
+}
+
+.teacher-pane h2 { margin: 0; font-size: 1.25rem; line-height: 1.24; }
+.teacher-selector label { margin: 16px 0 4px; font-size: .86rem; font-weight: 700; }
+.teacher-selector select { width: 100%; }
+.teacher-selector h3 { margin: 20px 0 8px; font-size: .92rem; }
+.teacher-attempts { display: grid; gap: 6px; }
+
+.teacher-attempt {
+  width: 100%;
+  text-align: left;
+  color: #162b2a;
+  background: #f5f8f7;
+  border: 1px solid #bfceca;
+  padding: 8px 10px;
+}
+
+.teacher-attempt strong,
+.teacher-attempt span { display: block; }
+.teacher-attempt span { font-size: .82rem; color: #45605d; }
+.teacher-attempt[aria-pressed=true] { border-color: #175852; background: #e0efeb; }
+.teacher-attempt:hover:not(:disabled) { border-color: #175852; }
+
+.teacher-muted { color: #45605d; font-size: .88rem; }
+.teacher-report-header p { margin: 5px 0 0; }
+.teacher-empty {
+  margin: 18px 0 0;
+  padding: 16px;
+  color: #45605d;
+  background: #f4f8f7;
+  border-radius: 6px;
+}
+.teacher-answer-list { list-style: none; margin: 16px 0 0; padding: 0; }
+.teacher-answer { padding: 16px 0; border-top: 1px solid #dae5e2; }
+.teacher-answer:last-child { padding-bottom: 0; }
+.teacher-answer h3 { margin: 0; color: #175852; font-size: .85rem; }
+.teacher-stem { margin: 6px 0 10px; }
+.teacher-answer-value { padding: 9px 12px; border-radius: 5px; background: #edf5f3; overflow-wrap: anywhere; }
+.teacher-answer-value span { display: block; color: #45605d; font-size: .8rem; }
+.teacher-answer-value strong { display: block; white-space: pre-wrap; }
+.teacher-date { margin: 6px 0 0; }
+
+@media (max-width: 690px) {
+  .teacher-workspace { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,15 +1,24 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { AuthService } from './services/auth.service';
 
 import { teacherRouteGuard } from './guards/teacher-route.guard';
 import { adminOnlyGuard } from './guards/admin-only.guard';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
 import { Login } from './pages/login/login';
+import { EQAO_GRADE_9_MOCK } from './pages/eqao/eqao-exam-name';
 import { TeacherDashboardComponent } from './pages/teacher-dashboard/teacher-dashboard.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 
   { path: 'login', component: Login },
+  {
+    path: 'global-ielts-eqao',
+    title: EQAO_GRADE_9_MOCK.title,
+    loadComponent: () =>
+      import('./pages/eqao/eqao.component').then(m => m.EqaoComponent),
+  },
   {
     path: 'register',
     loadComponent: () =>
@@ -47,6 +56,16 @@ export const routes: Routes = [
   },
 
   { path: 'dashboard', component: DashboardComponent },
+  {
+    path: 'student/mock-exams',
+    canActivate: [() => {
+      const session = inject(AuthService).getSession();
+      if (session?.role?.toUpperCase() === 'STUDENT') return true;
+      return inject(Router).createUrlTree([session ? '/teacher/dashboard' : '/login']);
+    }],
+    loadComponent: () =>
+      import('./pages/mock-exams/mock-exams.component').then(module => module.MockExamsComponent),
+  },
 
   {
     path: 'student/profile',
