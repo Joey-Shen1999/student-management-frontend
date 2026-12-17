@@ -1,0 +1,63 @@
+name: Restore compatible production browser assets
+on:
+  push:
+    branches: [diag/restore-production-web-assets]
+permissions:
+  contents: read
+concurrency:
+  group: frontend-production
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - name: Restore missing versioned JavaScript and CSS from prior deployments
+        env:
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+          PROD_PORT: ${{ secrets.PROD_PORT }}
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          PROD_FRONTEND_PATH: ${{ secrets.PROD_FRONTEND_PATH }}
+        run: |
+          set -euo pipefail
+          [[ "$PROD_FRONTEND_PATH" =~ ^/var/www(/[A-Za-z0-9._-]+)+$ ]]
+          umask 077
+          key="$RUNNER_TEMP/frontend-recovery-key"
+          known="$RUNNER_TEMP/frontend-recovery-known-hosts"
+          trap 'rm -f -- "$key" "$known"' EXIT
+          printf '%s\n' "$PROD_SSH_KEY" > "$key"
+          ssh-keyscan -T 10 -p "$PROD_PORT" "$PROD_HOST" > "$known" 2>/dev/null
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known" \
+            -i "$key" -p "$PROD_PORT" "$PROD_USER@$PROD_HOST" \
+            "bash -s -- '$PROD_FRONTEND_PATH'" <<'REMOTE'
+          set -euo pipefail
+          web=$(realpath -e -- "$1")
+          [[ "$web" =~ ^/var/www/ ]]
+          test -f "$web/index.html"
+          grep -Fq 'main-5IS5ZKAO.js' "$web/index.html"
+          backup_root=/var/www/student-management-frontend-backups
+          restored=0
+          for revision in 8280aca576b1c22832ec62ad646ffcd0c91fd79c 3bc526ce727e667a56c1a15055d6ab41361a2442; do
+            backup="$backup_root/$revision"
+            test -d "$backup"
+            while IFS= read -r -d '' file; do
+              name=${file##*/}
+              [[ "$name" =~ ^(main|chunk|polyfills|styles)-[A-Z0-9]{8}\.(js|css)$ ]] || continue
+              if [ ! -e "$web/$name" ]; then
+                sudo -n rsync -a --ignore-existing --chown=ubuntu:www-data --chmod=F644 -- "$file" "$web/"
+                restored=$((restored + 1))
+              fi
+            done < <(find "$backup" -maxdepth 1 -type f -print0)
+          done
+          test -s "$web/main-XG3MH5QL.js"
+          test -s "$web/main-R3XMW67S.js"
+          grep -Fq 'main-5IS5ZKAO.js' "$web/index.html"
+          printf 'Restored %s old versioned assets; active index still serves the latest release.\n' "$restored"
+          REMOTE
+          for asset in main-XG3MH5QL.js main-R3XMW67S.js main-5IS5ZKAO.js; do
+            content_type=$(curl -fsS -o /dev/null -w '%{content_type}' "https://globalvip-studentportal.ca/$asset")
+            [[ "$content_type" =~ javascript ]]
+          done
+          printf 'Verified current and previous JavaScript over HTTPS.\n'
