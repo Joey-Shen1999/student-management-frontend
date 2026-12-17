@@ -1,5 +1,5 @@
-<main lang="en" translate="no" data-no-auto-translate [class.student-exam]="attempt" [class.high-contrast]="attempt && highContrast">
-  @if (!attempt && (!overview || overview.role === 'STUDENT')) {
+<main lang="en" translate="no" data-no-auto-translate [class.student-exam]="exam" [class.high-contrast]="exam && highContrast">
+  @if (!exam && (!overview || overview.role === 'STUDENT')) {
     <header class="masthead">
       <div><p class="brand">Global IELTS EQAO</p><h1>{{ examName.title }}</h1>
         <p>Ontario {{ examName.courseCode }} · Independent practice assessment</p></div>
@@ -11,18 +11,18 @@
 
   @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
 
-  @if (attempt; as exam) {
+  @if (exam; as exam) {
     <header class="exam-header">
       <div class="exam-identity">
         <span class="exam-brand">Global IELTS EQAO</span>
         <h1>{{ examName.title }}</h1>
       </div>
       <div class="exam-session">
-        <strong>{{ exam.specialized ? 'Targeted practice' : 'Session ' + (exam.stage < 3 ? 'A' : 'B') + ' · Stage ' + ((exam.stage - 1) % 2 + 1) + ' of 2' }}</strong>
+        <strong>{{ studentPreview ? 'Student View' : exam.specialized ? 'Targeted practice' : 'Session ' + (exam.stage < 3 ? 'A' : 'B') + ' · Stage ' + ((exam.stage - 1) % 2 + 1) + ' of 2' }}</strong>
         <span>{{ exam.mode === 'PRACTICE' ? 'Practice Mode' : 'Official Simulation Mode' }}</span>
-        @if (!exam.finished && !exam.sessionBPending) { <span class="exam-time">{{ minutesLeft }} min recommended</span> }
+        @if (!studentPreview && !exam.finished && !exam.sessionBPending) { <span class="exam-time">{{ minutesLeft }} min recommended</span> }
       </div>
-      <button type="button" class="exam-control exit-exam" (click)="back()" [disabled]="busy">Exit to assessments</button>
+      <button type="button" class="exam-control exit-exam" (click)="studentPreview ? quitStudentPreview() : back()" [disabled]="busy">{{ studentPreview ? 'Quit' : 'Exit to assessments' }}</button>
     </header>
 
     @if (exam.finished && exam.score; as score) {
@@ -122,7 +122,7 @@
                 <button class="option" type="button" [class.good]="question.correct === true && isSelected(question, choice.key)"
                   [class.bad]="question.correct === false && isSelected(question, choice.key)"
                   [class.chosen]="isSelected(question, choice.key)" [attr.aria-pressed]="isSelected(question, choice.key)"
-                  (click)="submit(question, choice.key)">{{ choice.value }}</button>
+                  (click)="studentPreview ? save(question, choice.key) : submit(question, choice.key)">{{ choice.value }}</button>
               }
             }
             @case ('MS') {
@@ -170,7 +170,7 @@
               }
             }
           }
-          @if (question.format !== 'SC') {
+          @if (!studentPreview && question.format !== 'SC') {
             <button type="button" (click)="submit(question)">Submit Answer</button>
           }
         </fieldset>
@@ -189,7 +189,7 @@
     <footer class="exam-footer">
       <div class="exam-pagination" aria-label="Question navigation">
         <button type="button" class="exam-control" [disabled]="index === 0 || busy" (click)="navigate(index - 1)">← Previous</button>
-        <button type="button" class="exam-next" [disabled]="busy" (click)="nextQuestion()">
+        <button type="button" class="exam-next" [disabled]="busy || (!!studentPreview && atStageEnd)" (click)="nextQuestion()">
           {{ atExamEnd ? 'Finish Exam' : 'Next →' }}
         </button>
       </div>
@@ -221,7 +221,10 @@
           <p>Global IELTS EQAO</p>
           <h1>Student answers</h1>
         </div>
-        <a routerLink="/teacher/dashboard">Teacher Dashboard</a>
+        <div class="actions">
+          <button type="button" class="secondary" [disabled]="busy" (click)="openStudentPreview()">Student View</button>
+          <a routerLink="/teacher/dashboard">Teacher Dashboard</a>
+        </div>
       </header>
 
       <div class="teacher-workspace">

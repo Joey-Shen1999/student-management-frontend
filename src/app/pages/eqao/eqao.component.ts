@@ -61,6 +61,7 @@ export class EqaoComponent implements OnDestroy {
 
   overview?: Overview;
   attempt?: Attempt;
+  studentPreview?: Attempt;
   dashboard?: Dashboard;
   report?: Report[];
   selectedAttempt?: number;
@@ -87,7 +88,33 @@ export class EqaoComponent implements OnDestroy {
     window.clearInterval(this.refreshTimer);
   }
 
-  get current(): Question | undefined { return this.attempt?.items[this.index]; }
+  get exam(): Attempt | undefined { return this.studentPreview ?? this.attempt; }
+  get current(): Question | undefined { return this.exam?.items[this.index]; }
+
+  async openStudentPreview() {
+    if (!['TEACHER', 'ADMIN'].includes(this.overview?.role ?? '') || this.attempt) return;
+    await this.run(async () => {
+      const bank = await this.get<Question[]>('/bank');
+      this.studentPreview = {
+        id: 0, mode: 'PRACTICE', stage: 1, finished: false, sessionBPending: false,
+        specialized: false, minutes: 0, stageStartedAt: '', accommodations: '',
+        items: bank.map(({ id, format, stem, choices, tiles, slots }) => ({
+          id, format, stem, choices, tiles, slots, stage: 1,
+          answer: null, locked: false, revision: 0, flagged: false,
+        })),
+      };
+      await this.navigate(0);
+    });
+  }
+
+  quitStudentPreview() {
+    this.studentPreview = undefined;
+    this.index = 0;
+    this.navigatorOpen = false;
+    this.activeTool = null;
+    this.highContrast = false;
+    this.questionScale = 100;
+  }
   get submittedAnswers(): Report[] {
     return this.report?.filter(row => row.submitted_at) ?? [];
   }
@@ -102,13 +129,13 @@ export class EqaoComponent implements OnDestroy {
     return this.attempt?.items.filter(item => item.stage === this.attempt?.stage && !item.submitted).length ?? 0;
   }
   get atStageEnd() {
-    return this.index + 1 === this.attempt?.items.length;
+    return this.index + 1 === this.exam?.items.length;
   }
   get atExamEnd() {
     return this.atStageEnd && (this.attempt?.specialized || this.attempt?.stage === 4);
   }
   get viewingClosedStage() {
-    return this.current !== undefined && this.current.stage !== this.attempt?.stage;
+    return !this.studentPreview && this.current !== undefined && this.current.stage !== this.attempt?.stage;
   }
   questionNumber(index: number) { return index + 1; }
   get minutesLeft() {
@@ -156,13 +183,13 @@ export class EqaoComponent implements OnDestroy {
   async open(id: number) { await this.run(() => this.loadAttempt(id)); }
 
   async navigate(index: number) {
-    if (!this.attempt?.items[index]) return;
+    if (!this.exam?.items[index]) return;
     this.index = index;
     this.navigatorOpen = false;
     this.changes.markForCheck();
     window.requestAnimationFrame(() => document.getElementById('eqao-stem')?.focus());
     const question = this.current!;
-    if (!question.locked) await this.markViewed(question);
+    if (!this.studentPreview && !question.locked) await this.markViewed(question);
   }
 
   private async markViewed(question: Question) {
@@ -171,7 +198,7 @@ export class EqaoComponent implements OnDestroy {
   }
 
   async submit(question: Question, answer: Answer = question.answer) {
-    if (question.locked) return;
+    if (this.studentPreview || question.locked || !this.attempt) return;
     await this.run(async () => {
       await this.drafts.get(this.questionPath(question));
       const path = this.questionPath(question);
@@ -232,9 +259,10 @@ export class EqaoComponent implements OnDestroy {
   }
 
   save(question: Question, answer: Answer, flagged = question.flagged) {
-    if (question.locked || !this.attempt) return;
+    if (question.locked || !this.exam) return;
     question.answer = answer;
     question.flagged = flagged;
+    if (this.studentPreview) return;
     const path = this.questionPath(question);
     const previous = this.drafts.get(path) ?? Promise.resolve();
     const pending = previous.then(async () => {
@@ -251,6 +279,7 @@ export class EqaoComponent implements OnDestroy {
       this.save(question, question.answer, flagged);
       return;
     }
+    if (this.studentPreview || !this.attempt) return;
     void this.run(async () => {
       const result = await firstValueFrom(this.http.put<{ flagged: boolean }>(
         this.base + this.questionPath(question) + '/submitted-flag', { flagged }));
@@ -259,6 +288,10 @@ export class EqaoComponent implements OnDestroy {
   }
 
   async nextQuestion() {
+    if (this.studentPreview) {
+      await this.navigate(this.index + 1);
+      return;
+    }
     if (!this.attempt || this.busy) return;
     if (!this.atStageEnd) {
       await this.navigate(this.index + 1);
