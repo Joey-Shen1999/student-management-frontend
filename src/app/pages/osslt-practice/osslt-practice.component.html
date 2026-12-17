@@ -1,0 +1,76 @@
+<main class="osslt" lang="en" translate="no" data-no-auto-translate>
+  <header>
+    <div><p class="eyebrow">Workflow demo · Not official questions</p><h1>OSSLT Practice</h1></div>
+    <a routerLink="/student/mock-exams">{{ state() === 'exam' ? 'Quit' : 'Mock Exams' }}</a>
+  </header>
+  @switch (state()) {
+    @case ('intro') {
+      <section class="overview">
+        <h2>Sessions</h2>
+        <dl><dt>Session A</dt><dd>Reading</dd><dt>Session B</dt><dd>Writing conventions and opinion writing</dd></dl>
+        <button class="primary" type="button" (click)="state.set('exam')">Start Practice</button>
+      </section>
+    }
+    @case ('exam') {
+      @let active = page();
+      <nav aria-label="Questions" class="questions">
+        @for (entry of pages; track entry.item.id; let i = $index) {
+          <button type="button" [attr.aria-current]="index() === i ? 'step' : null" (click)="go(i)">{{ entry.item.id }}</button>
+        }
+      </nav>
+      <div class="workspace" [class.split]="!!active.section.passage">
+        @if (active.section.passage; as passage) {
+          <article class="passage"><h2>{{ active.section.passageTitle }}</h2>
+            @for (paragraph of passage; track $index) { <p>{{ paragraph }}</p> }
+          </article>
+        }
+        <section class="question" aria-labelledby="osslt-question">
+          <p class="eyebrow">{{ active.session }} · {{ active.section.label }}</p>
+          <h2 id="osslt-question" tabindex="-1">{{ active.item.id }}. {{ active.item.prompt }}</h2>
+          @if (active.item.kind === 'written') {
+            <label for="osslt-response">Your response</label>
+            <textarea id="osslt-response" rows="9" [value]="answers()[active.item.id] ?? ''"
+              (input)="setAnswer(active.item.id, $any($event.target).value)"></textarea>
+          } @else {
+            <fieldset>
+              <legend>{{ active.item.kind === 'single' ? 'Select one answer' : 'Select all that apply' }}</legend>
+              @for (option of active.item.options; track $index) {
+                <label class="option">
+                  <input [type]="active.item.kind === 'single' ? 'radio' : 'checkbox'" [name]="active.item.id"
+                    [checked]="selected(active.item.id, $index)" (change)="choose($index, $any($event.target).checked)" />
+                  {{ option }}
+                </label>
+              }
+            </fieldset>
+          }
+          <footer>
+            <button type="button" [disabled]="index() === 0" (click)="go(index() - 1)"><svg lucideChevronLeft [size]="16"></svg>Previous</button>
+            @if (index() + 1 < pages.length) {
+              <button type="button" class="primary" (click)="go(index() + 1)">Next<svg lucideChevronRight [size]="16"></svg></button>
+            } @else {
+              <button type="button" class="primary" (click)="state.set('results')">Finish Practice</button>
+            }
+          </footer>
+        </section>
+      </div>
+    }
+    @case ('results') {
+      <section class="overview">
+        <h2>Practice Results</h2>
+        <p>Objective questions: {{ correctCount() }} / {{ objective().length }}</p>
+        <ol class="review">
+          @for (item of review(); track item.id) {
+            <li><h3>{{ item.id }}. {{ item.prompt }}</h3>
+              @if (item.correct === null) {
+                <p>Not automatically scored</p><p class="response">{{ item.written || 'No response' }}</p>
+              } @else {
+                <p>{{ item.correct ? 'Correct' : 'Not correct' }} · Correct answer: {{ item.expected }}</p>
+              }
+            </li>
+          }
+        </ol>
+        <button type="button" (click)="restart()">Restart Practice</button>
+      </section>
+    }
+  }
+</main>

@@ -17,4 +17,6 @@ export class MockExamsComponent {
   readonly courseCode = EQAO_GRADE_9_MOCK.courseCode;
   readonly english = uiText('考试语言为英语', 'Exam language: English');
   readonly open = uiText('进入考试', 'Open Exam');
+  readonly osslt = uiText('OSSLT 练习', 'OSSLT Practice');
+  readonly ossltDemo = uiText('流程测试版 · 非官方试题', 'Workflow demo · Not official questions');
 }

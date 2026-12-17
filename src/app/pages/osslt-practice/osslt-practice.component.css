@@ -1,0 +1,31 @@
+:host { display: block; min-height: 100vh; background: #f5f7fa; color: #182331; }
+.osslt { max-width: 1340px; margin: auto; padding: 24px clamp(14px, 4%, 40px); }
+header, footer, .questions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+header, footer { justify-content: space-between; }
+header { padding-bottom: 16px; border-bottom: 1px solid #ccd5df; }
+h1 { margin: 4px 0 0; font-size: 25px; }
+h2 { font-size: 18px; margin: 0 0 14px; }
+h3 { font-size: 15px; margin: 0 0 6px; }
+.eyebrow { color: #425973; font-size: 13px; margin: 0 0 8px; }
+a { color: #145990; }
+button { font: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 6px 12px; border: 1px solid #9dabbc; border-radius: 5px; color: inherit; background: white; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.primary, button[aria-current='step'] { color: white; background: #145990; border-color: #145990; }
+.questions { padding: 14px 0; }
+.questions button { min-width: 44px; }
+.workspace, .overview { padding: 18px 0; }
+.workspace { display: grid; gap: 20px; }
+.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.passage, .question { padding: 18px; border: 1px solid #ccd5df; border-radius: 6px; background: white; overflow-wrap: anywhere; }
+.passage p { line-height: 1.65; }
+fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+legend { margin-bottom: 8px; font-weight: 600; }
+.option { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; }
+textarea { display: block; box-sizing: border-box; width: 100%; font: inherit; padding: 10px; margin-top: 6px; border: 1px solid #9dabbc; border-radius: 5px; resize: vertical; }
+footer { margin-top: 16px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; }
+dd { margin: 0; }
+.review { padding-left: 22px; }
+.review li { padding: 10px 0; }
+.response { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .split { grid-template-columns: minmax(0, 1fr); } .osslt { padding-top: 16px; } }
