@@ -1,18 +1,18 @@
 <main class="catalog">
-  <a routerLink="/dashboard">{{ back | appTranslate }}</a>
+  <a [routerLink]="teacher ? '/teacher/dashboard' : '/dashboard'">← {{ back | appTranslate }}</a>
   <h1>{{ title | appTranslate }}</h1>
   <article class="exam-listing">
     <div>
-      <h2>{{ eqao | appTranslate }}</h2>
-      <p>{{ courseCode }} · {{ english | appTranslate }}</p>
+      <h2>EQAO</h2>
+      <p>{{ eqao | appTranslate }} · {{ english | appTranslate }}</p>
     </div>
     <a routerLink="/global-ielts-eqao" class="open">{{ open | appTranslate }} →</a>
   </article>
   <article class="exam-listing osslt-listing">
     <div>
-      <h2>{{ osslt | appTranslate }}</h2>
+      <h2>OSSLT</h2>
       <p>{{ ossltDemo | appTranslate }}</p>
     </div>
-    <a routerLink="/student/mock-exams/osslt" class="open">{{ open | appTranslate }} →</a>
+    <a [routerLink]="teacher ? '/teacher/mock-exams/osslt' : '/student/mock-exams/osslt'" class="open">{{ open | appTranslate }} →</a>
   </article>
 </main>

@@ -1,5 +1,5 @@
-import { Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import { OSSLT_DEMO } from './osslt-demo';
 
@@ -10,6 +10,7 @@ import { OSSLT_DEMO } from './osslt-demo';
   styleUrl: './osslt-practice.component.css',
 })
 export class OssltPracticeComponent {
+  readonly teacherPreview = inject(ActivatedRoute).snapshot.data['teacherPreview'] === true;
   readonly pages = OSSLT_DEMO.flatMap(session => session.sections.flatMap(section =>
     section.items.map(item => ({ session: session.label, section, item }))));
   readonly index = signal(0);

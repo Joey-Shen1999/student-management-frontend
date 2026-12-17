@@ -264,6 +264,18 @@ export const routes: Routes = [
       },
 
       {
+        path: 'mock-exams',
+        data: { teacher: true },
+        loadComponent: () =>
+          import('./pages/mock-exams/mock-exams.component').then(module => module.MockExamsComponent),
+      },
+      {
+        path: 'mock-exams/osslt',
+        data: { teacherPreview: true },
+        loadComponent: () =>
+          import('./pages/osslt-practice/osslt-practice.component').then(module => module.OssltPracticeComponent),
+      },
+      {
         path: 'osslt',
         loadComponent: () =>
           import('./pages/student-management/student-management.component').then(
